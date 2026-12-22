@@ -27,6 +27,7 @@ venv/
 # IDE
 .vscode/
 .idea/
+.coverage
 
 # Secrets
 secrets/
