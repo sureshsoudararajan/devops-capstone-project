@@ -17,7 +17,6 @@ permissions:
 jobs:
   test:
     name: Python Application Tests
-
     runs-on: ubuntu-latest
 
     steps:
@@ -37,5 +36,56 @@ jobs:
           pip install -r app/requirements.txt
 
       - name: Run application tests
+        run: pytest -v
+
+  docker:
+    name: Docker Build and Test
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
         run: |
-          pytest -v
+          docker build \
+            -t devops-capstone-app:ci \
+            ./app
+
+      - name: Run Docker container
+        run: |
+          docker run -d \
+            --name capstone-test \
+            -p 127.0.0.1:5000:5000 \
+            -e APP_ENV=production \
+            devops-capstone-app:ci
+
+      - name: Wait for application startup
+        run: |
+          for i in {1..15}; do
+            if curl --fail http://127.0.0.1:5000/health; then
+              exit 0
+            fi
+            echo "Waiting for Flask application..."
+            sleep 2
+          done
+
+          echo "Application failed to become healthy."
+          docker logs capstone-test
+          exit 1
+
+      - name: Test application endpoints
+        run: |
+          curl --fail http://127.0.0.1:5000/
+          curl --fail http://127.0.0.1:5000/health
+          curl --fail http://127.0.0.1:5000/api/info
+          curl --fail http://127.0.0.1:5000/api/status
+
+      - name: Display container logs
+        if: always()
+        run: docker logs capstone-test || true
+
+      - name: Stop and remove container
+        if: always()
+        run: docker rm -f capstone-test || true
