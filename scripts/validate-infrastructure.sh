@@ -1,7 +1,7 @@
 #!/bin/bash
 
 set -euo pipefail
-
+export AWS_PAGER=""
 cd "$(dirname "$0")/../terraform"
 
 echo "================================="

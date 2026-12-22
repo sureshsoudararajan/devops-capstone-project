@@ -1,7 +1,7 @@
 #!/bin/bash
 
 set -e
-
+export AWS_PAGER=""
 cd ~/devops-capstone-project/terraform
 
 INSTANCE_ID=$(terraform output -raw ec2_instance_id)
