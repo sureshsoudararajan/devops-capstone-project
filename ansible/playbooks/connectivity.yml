@@ -1,0 +1,26 @@
+---
+- name: Verify AWS EC2 connectivity
+  hosts: application
+  gather_facts: false
+
+  tasks:
+    - name: Test Ansible connection
+      ansible.builtin.ping:
+
+    - name: Display server hostname
+      ansible.builtin.command: hostname
+      register: server_hostname
+      changed_when: false
+
+    - name: Display server information
+      ansible.builtin.debug:
+        msg: "Connected to {{ server_hostname.stdout }}"
+
+    - name: Check Python version
+      ansible.builtin.command: python3 --version
+      register: python_version
+      changed_when: false
+
+    - name: Display Python version
+      ansible.builtin.debug:
+        msg: "{{ python_version.stdout }}"
