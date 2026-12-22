@@ -28,3 +28,9 @@ variable "admin_ip_cidr" {
     error_message = "Every admin_ip_cidr entry must be a valid IPv4 CIDR."
   }
 }
+
+variable "instance_type" {
+  description = "EC2 instance type"
+  type        = string
+  default     = "t3.micro"
+}

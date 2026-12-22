@@ -57,3 +57,28 @@ output "ec2_instance_profile_name" {
   description = "EC2 IAM Instance Profile Name"
   value       = aws_iam_instance_profile.ec2_profile.name
 }
+
+output "ec2_instance_id" {
+  description = "Application EC2 instance ID"
+  value       = aws_instance.app_server.id
+}
+
+output "ec2_public_ip" {
+  description = "Application EC2 public IPv4 address"
+  value       = aws_instance.app_server.public_ip
+}
+
+output "ec2_private_ip" {
+  description = "Application EC2 private IPv4 address"
+  value       = aws_instance.app_server.private_ip
+}
+
+output "ec2_public_dns" {
+  description = "Application EC2 public DNS"
+  value       = aws_instance.app_server.public_dns
+}
+
+output "ubuntu_ami_id" {
+  description = "Ubuntu AMI used by EC2"
+  value       = data.aws_ami.ubuntu.id
+}
