@@ -42,3 +42,18 @@ output "private_route_table_id" {
   description = "ID of the private route table"
   value       = aws_route_table.private.id
 }
+
+output "app_security_group_id" {
+  description = "Application Security Group ID"
+  value       = aws_security_group.app.id
+}
+
+output "ec2_iam_role_arn" {
+  description = "EC2 IAM Role ARN"
+  value       = aws_iam_role.ec2_role.arn
+}
+
+output "ec2_instance_profile_name" {
+  description = "EC2 IAM Instance Profile Name"
+  value       = aws_iam_instance_profile.ec2_profile.name
+}

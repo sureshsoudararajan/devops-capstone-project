@@ -15,3 +15,16 @@ variable "environment" {
   type        = string
   default     = "dev"
 }
+
+variable "admin_ip_cidr" {
+  description = "Public IPv4 CIDR allowed to access SSH"
+  type        = list(string)
+
+  validation {
+    condition = alltrue([
+      for cidr in var.admin_ip_cidr :
+      can(cidrnetmask(cidr))
+    ])
+    error_message = "Every admin_ip_cidr entry must be a valid IPv4 CIDR."
+  }
+}
