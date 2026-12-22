@@ -1,0 +1,9 @@
+---
+- name: Deploy DevOps Capstone Application
+  hosts: application
+  become: true
+  gather_facts: true
+
+  roles:
+    - application
+    - nginx

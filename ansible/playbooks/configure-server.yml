@@ -1,0 +1,10 @@
+---
+- name: Configure DevOps Capstone EC2 Server
+  hosts: application
+  become: true
+  gather_facts: true
+
+  roles:
+    - common
+    - docker
+    - nginx
