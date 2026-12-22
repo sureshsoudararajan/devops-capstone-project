@@ -99,7 +99,8 @@ if docker run -d \
     --restart unless-stopped \
     -p "127.0.0.1:${APP_PORT}:5000" \
     -e APP_ENV=production \
-    "$NEW_IMAGE"; then
+    "$NEW_IMAGE" &&
+    docker network connect capstone-monitoring "$APP_NAME"; then
 
     if wait_for_health "$APP_PORT" &&
        curl --silent --fail \
@@ -128,7 +129,8 @@ if [[ -n "$OLD_IMAGE_ID" ]]; then
         --restart unless-stopped \
         -p "127.0.0.1:${APP_PORT}:5000" \
         -e APP_ENV=production \
-        "$OLD_IMAGE_ID"; then
+        "$OLD_IMAGE_ID"
+        && docker network connect capstone-monitoring "$APP_NAME" ; then
 
         if wait_for_health "$APP_PORT" &&
            curl --silent --fail \
