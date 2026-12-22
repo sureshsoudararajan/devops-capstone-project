@@ -100,7 +100,7 @@ jobs:
 
   # JOB 3: Deploy to AWS EC2
   deploy:
-    name: Deploy to AWS EC2
+    name: Deploy to AWS EC2 with Rollback
     needs: docker
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -110,6 +110,9 @@ jobs:
       id-token: write
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Configure AWS credentials using OIDC
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -119,10 +122,10 @@ jobs:
       - name: Verify AWS identity
         run: aws sts get-caller-identity
 
-      - name: Deploy application using SSM
+      - name: Deploy with automatic rollback
         env:
           INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
-          IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          IMAGE: ghcr.io/sureshsoudararajan/devops-capstone-project:${{ github.sha }}
         run: |
           set -euo pipefail
 
@@ -131,42 +134,62 @@ jobs:
             exit 1
           fi
 
-          PARAMETERS=$(jq -n --arg image "$IMAGE" '{
-            commands: [
-              "set -e",
-              ("docker pull " + $image),
-              "docker rm -f devops-capstone-app || true",
-              ("docker run -d --name devops-capstone-app --restart unless-stopped -p 127.0.0.1:5000:5000 -e APP_ENV=production " + $image),
-              "sleep 5",
-              "curl --fail http://127.0.0.1/health"
-            ]
-          }')
+          SCRIPT_B64=$(base64 -w0 scripts/deploy-with-rollback.sh)
+
+          PARAMETERS=$(jq -n \
+            --arg script "$SCRIPT_B64" \
+            --arg image "$IMAGE" \
+            '{
+              commands: [
+                ("printf %s " + ($script | @sh) +
+                 " | base64 -d > /tmp/deploy-with-rollback.sh"),
+                "chmod +x /tmp/deploy-with-rollback.sh",
+                ("bash /tmp/deploy-with-rollback.sh " + ($image | @sh))
+              ]
+            }')
 
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
-            --comment "Deploy DevOps Capstone application" \
+            --comment "Deploy capstone application with automatic rollback" \
             --parameters "$PARAMETERS" \
             --query "Command.CommandId" \
             --output text)
 
           echo "SSM Command ID: $COMMAND_ID"
 
-          if ! aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "$INSTANCE_ID"; then
+          STATUS="Pending"
 
-            aws ssm get-command-invocation \
+          for attempt in {1..90}; do
+            sleep 5
+
+            STATUS=$(aws ssm get-command-invocation \
               --command-id "$COMMAND_ID" \
               --instance-id "$INSTANCE_ID" \
-              --query '{Status:Status,Output:StandardOutputContent,Error:StandardErrorContent}' \
-              --output json
+              --query "Status" \
+              --output text 2>/dev/null || echo "Pending")
 
-            exit 1
-          fi
+            echo "Deployment status: $STATUS"
+
+            case "$STATUS" in
+              Success)
+                break
+                ;;
+              Failed|TimedOut|Cancelled|Cancelling)
+                break
+                ;;
+            esac
+          done
+
+          echo "Deployment output:"
 
           aws ssm get-command-invocation \
             --command-id "$COMMAND_ID" \
             --instance-id "$INSTANCE_ID" \
-            --query '{Status:Status,Output:StandardOutputContent}' \
-            --output json
+            --query '{Status:Status,Output:StandardOutputContent,Error:StandardErrorContent}' \
+            --output json || true
+
+          if [ "$STATUS" != "Success" ]; then
+            echo "Deployment failed or timed out."
+            exit 1
+          fi
