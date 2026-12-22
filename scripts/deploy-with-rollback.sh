@@ -124,13 +124,13 @@ docker rm -f "$APP_NAME" >/dev/null 2>&1 || true
 
 if [[ -n "$OLD_IMAGE_ID" ]]; then
 
-    if docker run -d \
+        if docker run -d \
         --name "$APP_NAME" \
         --restart unless-stopped \
         -p "127.0.0.1:${APP_PORT}:5000" \
         -e APP_ENV=production \
-        "$OLD_IMAGE_ID"
-        && docker network connect capstone-monitoring "$APP_NAME" ; then
+        "$OLD_IMAGE_ID" &&
+       docker network connect capstone-monitoring "$APP_NAME"; then
 
         if wait_for_health "$APP_PORT" &&
            curl --silent --fail \
