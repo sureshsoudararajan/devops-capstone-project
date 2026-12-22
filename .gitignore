@@ -1,0 +1,32 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform/environments/dev.tfvars
+*.tfplan
+crash.log
+
+# Ansible
+*.retry
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.*
+
+# SSH keys
+*.pem
+*.key
+
+# IDE
+.vscode/
+.idea/
+
+# Secrets
+secrets/
